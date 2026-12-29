@@ -57,6 +57,7 @@
   let lightSource = null;
   const magicStones = [];
   const movingBlockers = [];
+  const collectibles = [];
 
   const keysPressed = new Set();
 
@@ -286,6 +287,7 @@
       collected: puzzleState.hasLight,
     };
 
+    initCollectibles();
     updateScoreHud();
 
     // 7. Grass blades
@@ -772,6 +774,99 @@
     }
   }
 
+  function initCollectibles() {
+    collectibles.length = 0;
+    const spots = [
+      { kind: "crystal", x: width * 0.24, y: height * 0.42, points: 50, color: "#72efdd" },
+      { kind: "star", x: width * 0.5, y: height * 0.28, points: 75, color: "#ffd166" },
+      { kind: "dust", x: width * 0.76, y: height * 0.42, points: 30, color: "#ff8fab" },
+      { kind: "crystal", x: width * 0.38, y: height * 0.58, points: 50, color: "#b8c0ff" },
+      { kind: "dust", x: width * 0.62, y: height * 0.58, points: 30, color: "#9bf6ff" },
+    ];
+    for (const s of spots) {
+      collectibles.push({
+        ...s,
+        collected: false,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+  }
+
+  function checkCollectibles() {
+    if (level2Failed) return;
+    const collectRadius = fairy.radius + 14;
+    const collectRadiusSq = collectRadius * collectRadius;
+
+    for (const c of collectibles) {
+      if (c.collected) continue;
+      const dx = fairy.x - c.x;
+      const dy = fairy.y - c.y;
+      if (dx * dx + dy * dy <= collectRadiusSq) {
+        c.collected = true;
+        score += c.points;
+        updateScoreHud();
+        spawnSparkles(c.x, c.y, c.color, 18);
+        floatingRewards.push({
+          x: c.x,
+          y: c.y - 16,
+          text: `+${c.points}`,
+          life: 1,
+        });
+      }
+    }
+  }
+
+  function drawCollectibles() {
+    for (const c of collectibles) {
+      if (c.collected) continue;
+      const bob = Math.sin(time * 0.06 + c.phase) * 4;
+      const cx = c.x;
+      const cy = c.y + bob;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.shadowColor = c.color;
+      ctx.shadowBlur = 12;
+
+      if (c.kind === "crystal") {
+        ctx.fillStyle = c.color;
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.lineTo(7, 0);
+        ctx.lineTo(0, 10);
+        ctx.lineTo(-7, 0);
+        ctx.closePath();
+        ctx.fill();
+      } else if (c.kind === "star") {
+        ctx.fillStyle = c.color;
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const outerAngle = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+          const innerAngle = outerAngle + Math.PI / 5;
+          const ox = Math.cos(outerAngle) * 10;
+          const oy = Math.sin(outerAngle) * 10;
+          const ix = Math.cos(innerAngle) * 4.5;
+          const iy = Math.sin(innerAngle) * 4.5;
+          if (i === 0) ctx.moveTo(ox, oy);
+          else ctx.lineTo(ox, oy);
+          ctx.lineTo(ix, iy);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        // Fairy dust cluster
+        ctx.fillStyle = c.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, 5, 0, Math.PI * 2);
+        ctx.arc(-6, -3, 2.5, 0, Math.PI * 2);
+        ctx.arc(6, 3, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+  }
+
   function initLevel2Blockers() {
     movingBlockers.length = 0;
     // 1. Fast horizontal moving magical stone (upper-mid lane)
@@ -840,6 +935,7 @@
     }
 
     initLevel2Blockers();
+    initCollectibles();
     updateScoreHud();
     successBanner = { text: "Level 2: Enchanted Garden Challenge! Beat the 90s Timer!", timer: 150 };
   }
@@ -1503,12 +1599,14 @@
     drawMushrooms();
     drawPuzzleObjects();
     drawMovingBlockers();
+    drawCollectibles();
     drawMagicalPlants();
     drawFlowers();
     drawGrass();
     drawFireflies();
     drawSparkles();
     drawFairy();
+    checkCollectibles();
     drawInteractionPrompt();
     drawFloatingRewards();
     drawSuccessBanner();
