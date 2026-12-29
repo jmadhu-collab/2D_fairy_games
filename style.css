@@ -73,6 +73,11 @@ body {
   margin-left: 4px;
 }
 
+.stat-pill strong.timer-warning {
+  color: #ff8fab;
+  text-shadow: 0 0 8px rgba(255, 143, 171, 0.75);
+}
+
 .hud-hint {
   position: absolute;
   bottom: 14px;

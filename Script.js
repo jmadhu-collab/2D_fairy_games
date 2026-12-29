@@ -652,6 +652,7 @@
     scoreCountEl.textContent = String(score);
     restoredCountEl.textContent = `${restoredCount}/${magicalPlants.length}`;
     timerCountEl.textContent = currentLevel === 1 ? "No Limit" : formatTimer(levelTimeRemaining);
+    timerCountEl.classList.toggle("timer-warning", currentLevel >= 2 && levelTimeRemaining <= 15);
   }
 
   function updateTimer(deltaSeconds) {
@@ -659,6 +660,7 @@
     if (levelTimeRemaining > 0) {
       levelTimeRemaining = Math.max(0, levelTimeRemaining - deltaSeconds);
       timerCountEl.textContent = formatTimer(levelTimeRemaining);
+      timerCountEl.classList.toggle("timer-warning", levelTimeRemaining <= 15);
       if (levelTimeRemaining <= 0) {
         level2Failed = true;
       }
@@ -1183,6 +1185,10 @@
   }
 
   function updateFairyMovement() {
+    if (level2Failed) {
+      fairy.wingPhase += 0.12;
+      return;
+    }
     let dx = 0;
     let dy = 0;
 
@@ -1531,7 +1537,7 @@
       startLevel2();
     } else if (key === "r" && currentLevel === 2 && (level2Completed || level2Failed)) {
       startLevel2();
-    } else if (key === "e" && !event.repeat) {
+    } else if (key === "e" && !event.repeat && !level2Failed) {
       const target = getNearestInteractable();
       if (!target) return;
 
