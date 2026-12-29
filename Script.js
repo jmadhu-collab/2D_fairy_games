@@ -34,6 +34,16 @@
   const INTERACTION_RANGE = 68;
   let successBanner = { text: "", timer: 0 };
 
+  const puzzleState = {
+    hasWater: false,
+    hasLight: false,
+    stonesActivated: 0,
+  };
+
+  let waterSource = null;
+  let lightSource = null;
+  const magicStones = [];
+
   const keysPressed = new Set();
 
   const FLOWER_PALETTES = [
@@ -239,6 +249,28 @@
         phase: Math.random() * Math.PI * 2,
       });
     }
+
+    // 6c. Environmental Puzzle Objects (Water Source, Magic Stones, Light Source)
+    waterSource = {
+      x: width * 0.14,
+      y: height * 0.69,
+      radius: 26,
+      collected: puzzleState.hasWater,
+    };
+
+    magicStones.length = 0;
+    magicStones.push(
+      { id: "stone-1", x: width * 0.41, y: height * 0.71, activated: false },
+      { id: "stone-2", x: width * 0.59, y: height * 0.71, activated: false }
+    );
+    puzzleState.stonesActivated = 0;
+
+    lightSource = {
+      x: width * 0.86,
+      y: height * 0.66,
+      radius: 22,
+      collected: puzzleState.hasLight,
+    };
 
     // 7. Grass blades
     grassBlades.length = 0;
@@ -518,10 +550,31 @@
     }
   }
 
-  function getNearestDamagedPlant() {
-    let nearest = null;
+  function isPlantPuzzleSolved(plant) {
+    if (plant.id === "plant-1") return puzzleState.hasWater;
+    if (plant.id === "plant-3") return puzzleState.stonesActivated >= magicStones.length;
+    if (plant.id === "plant-5") return puzzleState.hasLight;
+    return true;
+  }
+
+  function getPlantHint(plant) {
+    if (plant.id === "plant-1" && !puzzleState.hasWater) {
+      return "Needs Moonlit Water (Visit Spring)";
+    }
+    if (plant.id === "plant-3" && puzzleState.stonesActivated < magicStones.length) {
+      return `Activate Magic Stones (${puzzleState.stonesActivated}/${magicStones.length})`;
+    }
+    if (plant.id === "plant-5" && !puzzleState.hasLight) {
+      return "Needs Fairy Light (Visit Lantern)";
+    }
+    return "Press E to Restore";
+  }
+
+  function getNearestInteractable() {
+    let best = null;
     let bestDistSq = INTERACTION_RANGE * INTERACTION_RANGE;
 
+    // Check damaged magical plants
     for (const p of magicalPlants) {
       if (p.state !== "damaged") continue;
       const dx = fairy.x - p.x;
@@ -529,10 +582,45 @@
       const distSq = dx * dx + dy * dy;
       if (distSq <= bestDistSq) {
         bestDistSq = distSq;
-        nearest = p;
+        best = { kind: "plant", obj: p, x: p.x, y: p.y - 54, label: getPlantHint(p) };
       }
     }
-    return nearest;
+
+    // Check Water Source
+    if (waterSource && !puzzleState.hasWater) {
+      const dx = fairy.x - waterSource.x;
+      const dy = fairy.y - waterSource.y;
+      const distSq = dx * dx + dy * dy;
+      if (distSq <= bestDistSq) {
+        bestDistSq = distSq;
+        best = { kind: "water", obj: waterSource, x: waterSource.x, y: waterSource.y - 36, label: "Press E to Collect Water" };
+      }
+    }
+
+    // Check Magic Stones
+    for (const s of magicStones) {
+      if (s.activated) continue;
+      const dx = fairy.x - s.x;
+      const dy = fairy.y - s.y;
+      const distSq = dx * dx + dy * dy;
+      if (distSq <= bestDistSq) {
+        bestDistSq = distSq;
+        best = { kind: "stone", obj: s, x: s.x, y: s.y - 38, label: "Press E to Activate Stone" };
+      }
+    }
+
+    // Check Light Source
+    if (lightSource && !puzzleState.hasLight) {
+      const dx = fairy.x - lightSource.x;
+      const dy = fairy.y - lightSource.y;
+      const distSq = dx * dx + dy * dy;
+      if (distSq <= bestDistSq) {
+        bestDistSq = distSq;
+        best = { kind: "light", obj: lightSource, x: lightSource.x, y: lightSource.y - 40, label: "Press E to Gather Light" };
+      }
+    }
+
+    return best;
   }
 
   function setPlantState(plant, nextState) {
@@ -614,6 +702,75 @@
       }
       ctx.restore();
 
+      ctx.restore();
+    }
+  }
+
+  function drawPuzzleObjects() {
+    // 1. Water Source (Moonlit Spring)
+    if (waterSource) {
+      ctx.save();
+      ctx.translate(waterSource.x, waterSource.y);
+      const ripple = Math.sin(time * 0.07) * 2;
+      ctx.fillStyle = "rgba(72, 202, 228, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, waterSource.radius + 6 + ripple, 12 + ripple * 0.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = puzzleState.hasWater ? "#48cae4" : "#90e0ef";
+      ctx.shadowColor = "#48cae4";
+      ctx.shadowBlur = puzzleState.hasWater ? 6 : 14;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, waterSource.radius, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. Magic Stones
+    for (const s of magicStones) {
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.fillStyle = s.activated ? "#5a4fcf" : "#495057";
+      ctx.beginPath();
+      ctx.moveTo(-12, 10);
+      ctx.lineTo(-8, -14);
+      ctx.lineTo(0, -20);
+      ctx.lineTo(9, -12);
+      ctx.lineTo(12, 10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Rune symbol
+      ctx.strokeStyle = s.activated ? "#e0aaff" : "#adb5bd";
+      ctx.shadowColor = s.activated ? "#c77dff" : "transparent";
+      ctx.shadowBlur = s.activated ? 12 : 0;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.lineTo(0, 4);
+      ctx.moveTo(-5, -3);
+      ctx.lineTo(5, -3);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. Light Source (Fairy Lantern)
+    if (lightSource) {
+      ctx.save();
+      ctx.translate(lightSource.x, lightSource.y);
+      ctx.strokeStyle = "#6c584c";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 18);
+      ctx.lineTo(0, -6);
+      ctx.stroke();
+
+      ctx.fillStyle = puzzleState.hasLight ? "#ffd166" : "#fff3b0";
+      ctx.shadowColor = "#ffd166";
+      ctx.shadowBlur = puzzleState.hasLight ? 8 : 18;
+      ctx.beginPath();
+      ctx.arc(0, -10, 8, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
   }
@@ -851,12 +1008,12 @@
   }
 
   function drawInteractionPrompt() {
-    const target = getNearestDamagedPlant();
+    const target = getNearestInteractable();
     if (!target) return;
 
-    const label = "Press E to Restore";
+    const label = target.label;
     const px = target.x;
-    const py = target.y - 54 + Math.sin(time * 0.08) * 3;
+    const py = target.y + Math.sin(time * 0.08) * 3;
 
     ctx.save();
     ctx.font = "600 13px 'Trebuchet MS', 'Segoe UI', sans-serif";
@@ -1042,6 +1199,7 @@
     drawBushes();
     drawRocks();
     drawMushrooms();
+    drawPuzzleObjects();
     drawMagicalPlants();
     drawFlowers();
     drawGrass();
@@ -1071,9 +1229,31 @@
       event.preventDefault();
       keysPressed.add(key);
     } else if (key === "e" && !event.repeat) {
-      const target = getNearestDamagedPlant();
-      if (target) {
-        setPlantState(target, "restored");
+      const target = getNearestInteractable();
+      if (!target) return;
+
+      if (target.kind === "water") {
+        puzzleState.hasWater = true;
+        spawnSparkles(target.obj.x, target.obj.y, "#90e0ef", 16);
+        successBanner = { text: "Collected Moonlit Water!", timer: 110 };
+      } else if (target.kind === "stone") {
+        target.obj.activated = true;
+        puzzleState.stonesActivated += 1;
+        spawnSparkles(target.obj.x, target.obj.y - 6, "#c77dff", 16);
+        successBanner = {
+          text: `Magic Stone Activated (${puzzleState.stonesActivated}/${magicStones.length})`,
+          timer: 110,
+        };
+      } else if (target.kind === "light") {
+        puzzleState.hasLight = true;
+        spawnSparkles(target.obj.x, target.obj.y - 10, "#ffd166", 16);
+        successBanner = { text: "Gathered Fairy Light!", timer: 110 };
+      } else if (target.kind === "plant") {
+        if (isPlantPuzzleSolved(target.obj)) {
+          setPlantState(target.obj, "restored");
+        } else {
+          successBanner = { text: getPlantHint(target.obj), timer: 110 };
+        }
       }
     }
   });
