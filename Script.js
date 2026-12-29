@@ -40,6 +40,8 @@
   let currentLevel = 1;
   let levelTimeRemaining = 0; // Countdown in seconds for Level 2+
   let level1Completed = false;
+  let level2Completed = false;
+  let level2Failed = false;
   let lastFrameTime = performance.now();
   let score = 0;
   let successBanner = { text: "", timer: 0 };
@@ -653,10 +655,13 @@
   }
 
   function updateTimer(deltaSeconds) {
-    if (currentLevel === 1) return;
+    if (currentLevel === 1 || level2Completed || level2Failed) return;
     if (levelTimeRemaining > 0) {
       levelTimeRemaining = Math.max(0, levelTimeRemaining - deltaSeconds);
       timerCountEl.textContent = formatTimer(levelTimeRemaining);
+      if (levelTimeRemaining <= 0) {
+        level2Failed = true;
+      }
     }
   }
 
@@ -679,9 +684,15 @@
       successBanner = { text: `Magical Plant Restored! +${POINTS_PER_PLANT} pts`, timer: 120 };
 
       const allRestored = magicalPlants.every((p) => p.state === "restored");
-      if (allRestored && !level1Completed) {
+      if (allRestored && currentLevel === 1 && !level1Completed) {
         level1Completed = true;
         spawnSparkles(fairy.x, fairy.y, "#ffe8a3", 32);
+      } else if (allRestored && currentLevel === 2 && !level2Completed && !level2Failed) {
+        level2Completed = true;
+        const timeBonus = Math.ceil(levelTimeRemaining) * 5;
+        score += timeBonus;
+        updateScoreHud();
+        spawnSparkles(fairy.x, fairy.y, "#ffe8a3", 36);
       }
     }
   }
@@ -761,31 +772,45 @@
 
   function initLevel2Blockers() {
     movingBlockers.length = 0;
-    // Horizontal moving magical stone
+    // 1. Fast horizontal moving magical stone (upper-mid lane)
     movingBlockers.push({
       kind: "stone",
-      x: width * 0.35,
-      y: height * 0.56,
+      x: width * 0.3,
+      y: height * 0.52,
       radius: 20,
-      vx: 110,
+      vx: 155,
       vy: 0,
-      minX: width * 0.25,
-      maxX: width * 0.75,
-      minY: height * 0.56,
-      maxY: height * 0.56,
+      minX: width * 0.2,
+      maxX: width * 0.8,
+      minY: height * 0.52,
+      maxY: height * 0.52,
     });
-    // Vertical moving garden barrier
+    // 2. Vertical moving garden barrier (center gap)
     movingBlockers.push({
       kind: "barrier",
       x: width * 0.5,
       y: height * 0.44,
-      w: 72,
+      w: 78,
       h: 18,
       vx: 0,
-      vy: 90,
+      vy: 115,
       minX: width * 0.5,
       maxX: width * 0.5,
-      minY: height * 0.32,
+      minY: height * 0.3,
+      maxY: height * 0.66,
+    });
+    // 3. Lower-mid horizontal moving garden barrier (near plants)
+    movingBlockers.push({
+      kind: "barrier",
+      x: width * 0.68,
+      y: height * 0.64,
+      w: 84,
+      h: 18,
+      vx: -135,
+      vy: 0,
+      minX: width * 0.24,
+      maxX: width * 0.76,
+      minY: height * 0.64,
       maxY: height * 0.64,
     });
   }
@@ -793,6 +818,8 @@
   function startLevel2() {
     currentLevel = 2;
     level1Completed = false;
+    level2Completed = false;
+    level2Failed = false;
     levelTimeRemaining = 90;
     puzzleState.hasWater = false;
     puzzleState.hasLight = false;
@@ -805,9 +832,14 @@
       s.activated = false;
     }
 
+    const titleEl = document.querySelector(".hud-title");
+    if (titleEl) {
+      titleEl.textContent = "Fairy Garden • Level 2: Enchanted Challenge";
+    }
+
     initLevel2Blockers();
     updateScoreHud();
-    successBanner = { text: "Level 2: Watch out for Moving Blockers!", timer: 140 };
+    successBanner = { text: "Level 2: Enchanted Garden Challenge! Beat the 90s Timer!", timer: 150 };
   }
 
   function updateMovingBlockers(deltaSeconds) {
@@ -1236,16 +1268,16 @@
   }
 
   function drawLevelCompleteOverlay() {
-    if (!level1Completed) return;
+    if (!level1Completed && !level2Completed && !level2Failed) return;
 
     ctx.save();
-    const boxW = Math.min(460, width - 40);
-    const boxH = 120;
+    const boxW = Math.min(480, width - 40);
+    const boxH = 126;
     const bx = width / 2;
     const by = height * 0.34;
 
-    ctx.fillStyle = "rgba(10, 24, 42, 0.88)";
-    ctx.strokeStyle = "rgba(255, 232, 163, 0.85)";
+    ctx.fillStyle = "rgba(10, 24, 42, 0.9)";
+    ctx.strokeStyle = level2Failed ? "rgba(255, 143, 171, 0.85)" : "rgba(255, 232, 163, 0.85)";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.roundRect(bx - boxW / 2, by - boxH / 2, boxW, boxH, 18);
@@ -1255,17 +1287,43 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    ctx.font = "700 24px 'Trebuchet MS', 'Segoe UI', sans-serif";
-    ctx.fillStyle = "#ffe8a3";
-    ctx.fillText("Level 1 Complete!", bx, by - 26);
+    if (level1Completed) {
+      ctx.font = "700 24px 'Trebuchet MS', 'Segoe UI', sans-serif";
+      ctx.fillStyle = "#ffe8a3";
+      ctx.fillText("Level 1 Complete!", bx, by - 26);
 
-    ctx.font = "600 15px 'Trebuchet MS', 'Segoe UI', sans-serif";
-    ctx.fillStyle = "#9ef0c8";
-    ctx.fillText(`All ${magicalPlants.length} Magical Plants Restored • Score: ${score}`, bx, by + 6);
+      ctx.font = "600 15px 'Trebuchet MS', 'Segoe UI', sans-serif";
+      ctx.fillStyle = "#9ef0c8";
+      ctx.fillText(`All ${magicalPlants.length} Magical Plants Restored • Score: ${score}`, bx, by + 6);
 
-    ctx.font = "400 13px 'Trebuchet MS', 'Segoe UI', sans-serif";
-    ctx.fillStyle = "rgba(244, 247, 255, 0.85)";
-    ctx.fillText("Press ENTER to advance to Level 2 (Moving Blockers & Timer)", bx, by + 34);
+      ctx.font = "400 13px 'Trebuchet MS', 'Segoe UI', sans-serif";
+      ctx.fillStyle = "rgba(244, 247, 255, 0.85)";
+      ctx.fillText("Press ENTER to advance to Level 2 (Moving Blockers & Timer)", bx, by + 36);
+    } else if (level2Completed) {
+      ctx.font = "700 24px 'Trebuchet MS', 'Segoe UI', sans-serif";
+      ctx.fillStyle = "#ffe8a3";
+      ctx.fillText("Level 2 Complete!", bx, by - 26);
+
+      ctx.font = "600 15px 'Trebuchet MS', 'Segoe UI', sans-serif";
+      ctx.fillStyle = "#9ef0c8";
+      ctx.fillText(`Enchanted Garden Restored! • Final Score: ${score}`, bx, by + 6);
+
+      ctx.font = "400 13px 'Trebuchet MS', 'Segoe UI', sans-serif";
+      ctx.fillStyle = "rgba(244, 247, 255, 0.85)";
+      ctx.fillText("Press R to replay Level 2", bx, by + 36);
+    } else if (level2Failed) {
+      ctx.font = "700 24px 'Trebuchet MS', 'Segoe UI', sans-serif";
+      ctx.fillStyle = "#ff8fab";
+      ctx.fillText("Time's Up!", bx, by - 26);
+
+      ctx.font = "600 15px 'Trebuchet MS', 'Segoe UI', sans-serif";
+      ctx.fillStyle = "#f4f7ff";
+      ctx.fillText(`The Enchanted Garden needs you • Score: ${score}`, bx, by + 6);
+
+      ctx.font = "400 13px 'Trebuchet MS', 'Segoe UI', sans-serif";
+      ctx.fillStyle = "rgba(244, 247, 255, 0.85)";
+      ctx.fillText("Press R to retry Level 2", bx, by + 36);
+    }
 
     ctx.restore();
   }
@@ -1470,6 +1528,8 @@
       event.preventDefault();
       keysPressed.add(key);
     } else if (key === "enter" && level1Completed && currentLevel === 1) {
+      startLevel2();
+    } else if (key === "r" && currentLevel === 2 && (level2Completed || level2Failed)) {
       startLevel2();
     } else if (key === "e" && !event.repeat) {
       const target = getNearestInteractable();
