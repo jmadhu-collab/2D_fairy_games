@@ -567,38 +567,126 @@
   function drawFairy() {
     fairy.x += (fairy.targetX - fairy.x) * 0.08;
     fairy.y += (fairy.targetY - fairy.y) * 0.08;
-    fairy.wingPhase += 0.22;
+    fairy.wingPhase += 0.24;
 
-    const bobY = Math.sin(time * 0.06) * 4;
+    const idleBob = Math.sin(time * 0.055) * 6;
+    const idleTilt = Math.sin(time * 0.03) * 0.06;
     const fx = fairy.x;
-    const fy = fairy.y + bobY;
-    const wingSpread = 8 + Math.sin(fairy.wingPhase) * 4;
+    const fy = fairy.y + idleBob;
+    const wingFlutter = Math.sin(fairy.wingPhase) * 0.28;
 
     ctx.save();
     ctx.translate(fx, fy);
+    ctx.rotate(idleTilt);
 
-    // Wings
-    ctx.fillStyle = "rgba(189, 224, 254, 0.55)";
-    ctx.beginPath();
-    ctx.ellipse(-7, -3, wingSpread, 5, -0.45, 0, Math.PI * 2);
-    ctx.ellipse(7, -3, wingSpread, 5, 0.45, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Fairy aura
-    const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
-    aura.addColorStop(0, "rgba(255, 244, 184, 0.95)");
-    aura.addColorStop(0.5, "rgba(255, 214, 165, 0.35)");
-    aura.addColorStop(1, "rgba(255, 214, 165, 0)");
+    // Soft magical aura for clear visibility
+    const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 38);
+    aura.addColorStop(0, "rgba(255, 240, 180, 0.48)");
+    aura.addColorStop(0.55, "rgba(160, 224, 255, 0.22)");
+    aura.addColorStop(1, "rgba(160, 224, 255, 0)");
     ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+    ctx.arc(0, 0, 38, 0, Math.PI * 2);
     ctx.fill();
 
-    // Core
-    ctx.fillStyle = "#fff9db";
+    // Iridescent fairy wings (upper & lower pairs)
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.scale(side, 1);
+      ctx.rotate(wingFlutter);
+
+      // Upper wing
+      const upperGrad = ctx.createLinearGradient(0, -14, 24, -4);
+      upperGrad.addColorStop(0, "rgba(189, 224, 254, 0.85)");
+      upperGrad.addColorStop(1, "rgba(205, 180, 219, 0.55)");
+      ctx.fillStyle = upperGrad;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(2, -4);
+      ctx.quadraticCurveTo(24, -22, 26, -6);
+      ctx.quadraticCurveTo(22, 4, 2, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Lower wing
+      ctx.fillStyle = "rgba(155, 246, 255, 0.6)";
+      ctx.beginPath();
+      ctx.moveTo(2, 0);
+      ctx.quadraticCurveTo(18, 4, 16, 14);
+      ctx.quadraticCurveTo(8, 14, 2, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // Colorful petal dress
+    const dressGrad = ctx.createLinearGradient(0, -2, 0, 18);
+    dressGrad.addColorStop(0, "#ff70a6");
+    dressGrad.addColorStop(1, "#9d4edd");
+    ctx.fillStyle = dressGrad;
     ctx.beginPath();
-    ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+    ctx.moveTo(-5, -2);
+    ctx.lineTo(5, -2);
+    ctx.lineTo(10, 16);
+    ctx.quadraticCurveTo(0, 20, -10, 16);
+    ctx.closePath();
     ctx.fill();
+
+    // Golden sash
+    ctx.fillStyle = "#ffd166";
+    ctx.fillRect(-5, -2, 10, 3);
+
+    // Legs / tiny boots
+    ctx.strokeStyle = "#ffe5d9";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-3, 16);
+    ctx.lineTo(-4, 22);
+    ctx.moveTo(3, 16);
+    ctx.lineTo(4, 22);
+    ctx.stroke();
+
+    // Head
+    ctx.fillStyle = "#ffe5d9";
+    ctx.beginPath();
+    ctx.arc(0, -10, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Flowing hair
+    ctx.fillStyle = "#ffbe0b";
+    ctx.beginPath();
+    ctx.arc(0, -12, 6.8, Math.PI, 0);
+    ctx.lineTo(7, -6);
+    ctx.quadraticCurveTo(0, -9, -7, -6);
+    ctx.closePath();
+    ctx.fill();
+
+    // Eyes
+    ctx.fillStyle = "#2b2d42";
+    ctx.beginPath();
+    ctx.arc(-2.2, -9.5, 1, 0, Math.PI * 2);
+    ctx.arc(2.2, -9.5, 1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tiny glowing wand
+    ctx.strokeStyle = "#ffd166";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(6, 2);
+    ctx.lineTo(14, -6);
+    ctx.stroke();
+
+    ctx.fillStyle = "#fff3b0";
+    ctx.shadowColor = "#ffe599";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(15, -7, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
 
     ctx.restore();
   }
