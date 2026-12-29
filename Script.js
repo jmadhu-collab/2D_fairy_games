@@ -15,6 +15,7 @@
   const bushes = [];
   const rocks = [];
   const mushrooms = [];
+  const magicalPlants = [];
   const flowers = [];
   const sparkles = [];
 
@@ -174,6 +175,57 @@
     ];
     for (const m of mushroomSpots) {
       mushrooms.push(m);
+    }
+
+    // 6b. Magical Plants (damaged/inactive & restored/glowing states for future puzzles)
+    magicalPlants.length = 0;
+    const plantConfigs = [
+      {
+        id: "plant-1",
+        x: width * 0.19,
+        y: height * 0.78,
+        state: "damaged",
+        color: "#72efdd",
+        glowColor: "rgba(114, 239, 221, 0.55)",
+      },
+      {
+        id: "plant-2",
+        x: width * 0.34,
+        y: height * 0.75,
+        state: "restored",
+        color: "#ff9ebb",
+        glowColor: "rgba(255, 158, 187, 0.55)",
+      },
+      {
+        id: "plant-3",
+        x: width * 0.5,
+        y: height * 0.77,
+        state: "damaged",
+        color: "#b8c0ff",
+        glowColor: "rgba(184, 192, 255, 0.55)",
+      },
+      {
+        id: "plant-4",
+        x: width * 0.66,
+        y: height * 0.75,
+        state: "restored",
+        color: "#ffd166",
+        glowColor: "rgba(255, 209, 102, 0.55)",
+      },
+      {
+        id: "plant-5",
+        x: width * 0.81,
+        y: height * 0.79,
+        state: "damaged",
+        color: "#9bf6ff",
+        glowColor: "rgba(155, 246, 255, 0.55)",
+      },
+    ];
+    for (const p of plantConfigs) {
+      magicalPlants.push({
+        ...p,
+        phase: Math.random() * Math.PI * 2,
+      });
     }
 
     // 7. Grass blades
@@ -428,6 +480,87 @@
         ctx.ellipse(-r.rx * 0.1, -r.ry * 0.55, r.rx * 0.6, r.ry * 0.3, 0, 0, Math.PI);
         ctx.fill();
       }
+
+      ctx.restore();
+    }
+  }
+
+  function setPlantState(plant, nextState) {
+    if (nextState !== "damaged" && nextState !== "restored") return;
+    plant.state = nextState;
+    if (nextState === "restored") {
+      spawnSparkles(plant.x, plant.y - 26, plant.color, 12);
+    }
+  }
+
+  function drawMagicalPlants() {
+    for (const p of magicalPlants) {
+      const isRestored = p.state === "restored";
+      const sway = isRestored ? Math.sin(time * 0.03 + p.phase) * 3 : 0;
+      const pulse = isRestored ? 0.75 + 0.25 * Math.sin(time * 0.06 + p.phase) : 0;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+
+      // Subtle magical ground aura for restored plants
+      if (isRestored) {
+        const aura = ctx.createRadialGradient(0, -18, 4, 0, -18, 36);
+        aura.addColorStop(0, p.glowColor);
+        aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, -18, 36, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      // Base leaves
+      ctx.fillStyle = isRestored ? "#2d6a4f" : "#3a4542";
+      ctx.beginPath();
+      ctx.ellipse(-9, -3, 9, 4, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(9, -3, 9, 4, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stem (drooping when damaged, upright when restored)
+      const topX = isRestored ? sway : 8;
+      const topY = isRestored ? -34 : -20;
+      ctx.strokeStyle = isRestored ? "#52b788" : "#5c6763";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(isRestored ? sway * 0.4 : 6, topY * 0.5, topX, topY);
+      ctx.stroke();
+
+      // Magical bud / blossom
+      ctx.save();
+      ctx.translate(topX, topY);
+      if (isRestored) {
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 14 * pulse;
+        ctx.fillStyle = p.color;
+        for (let i = 0; i < 6; i++) {
+          ctx.save();
+          ctx.rotate((Math.PI * 2 * i) / 6);
+          ctx.beginPath();
+          ctx.ellipse(0, -7, 3.5, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#fff9db";
+        ctx.beginPath();
+        ctx.arc(0, 0, 4, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Closed, muted bud for damaged/inactive state
+        ctx.fillStyle = "#6c757d";
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 4.5, 6.5, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
 
       ctx.restore();
     }
@@ -738,6 +871,7 @@
     drawBushes();
     drawRocks();
     drawMushrooms();
+    drawMagicalPlants();
     drawFlowers();
     drawGrass();
     drawFireflies();
