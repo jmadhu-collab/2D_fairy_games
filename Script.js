@@ -24,7 +24,11 @@
     targetX: 0,
     targetY: 0,
     wingPhase: 0,
+    speed: 4.5,
+    padding: 28,
   };
+
+  const keysPressed = new Set();
 
   const FLOWER_PALETTES = [
     { petal: "#ff8fab", glow: "rgba(255, 143, 171, 0.5)", center: "#ffe599" },
@@ -564,10 +568,45 @@
     }
   }
 
-  function drawFairy() {
-    fairy.x += (fairy.targetX - fairy.x) * 0.08;
-    fairy.y += (fairy.targetY - fairy.y) * 0.08;
+  function clampFairyPosition() {
+    const minX = fairy.padding;
+    const maxX = Math.max(minX, width - fairy.padding);
+    const minY = fairy.padding;
+    const maxY = Math.max(minY, height - fairy.padding);
+
+    fairy.targetX = Math.max(minX, Math.min(maxX, fairy.targetX));
+    fairy.targetY = Math.max(minY, Math.min(maxY, fairy.targetY));
+    fairy.x = Math.max(minX, Math.min(maxX, fairy.x));
+    fairy.y = Math.max(minY, Math.min(maxY, fairy.y));
+  }
+
+  function updateFairyMovement() {
+    let dx = 0;
+    let dy = 0;
+
+    if (keysPressed.has("w") || keysPressed.has("arrowup")) dy -= 1;
+    if (keysPressed.has("s") || keysPressed.has("arrowdown")) dy += 1;
+    if (keysPressed.has("a") || keysPressed.has("arrowleft")) dx -= 1;
+    if (keysPressed.has("d") || keysPressed.has("arrowright")) dx += 1;
+
+    if (dx !== 0 || dy !== 0) {
+      if (dx !== 0 && dy !== 0) {
+        const inv = 1 / Math.SQRT2;
+        dx *= inv;
+        dy *= inv;
+      }
+      fairy.targetX += dx * fairy.speed;
+      fairy.targetY += dy * fairy.speed;
+    }
+
+    clampFairyPosition();
+    fairy.x += (fairy.targetX - fairy.x) * 0.14;
+    fairy.y += (fairy.targetY - fairy.y) * 0.14;
     fairy.wingPhase += 0.24;
+  }
+
+  function drawFairy() {
+    updateFairyMovement();
 
     const idleBob = Math.sin(time * 0.055) * 6;
     const idleTilt = Math.sin(time * 0.03) * 0.06;
@@ -717,6 +756,22 @@
     fairy.targetX = event.clientX;
     fairy.targetY = event.clientY;
     plantFlower(event.clientX, event.clientY);
+  });
+
+  window.addEventListener("keydown", (event) => {
+    const key = event.key.toLowerCase();
+    if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
+      event.preventDefault();
+      keysPressed.add(key);
+    }
+  });
+
+  window.addEventListener("keyup", (event) => {
+    keysPressed.delete(event.key.toLowerCase());
+  });
+
+  window.addEventListener("blur", () => {
+    keysPressed.clear();
   });
 
   window.addEventListener("resize", resizeCanvas);
