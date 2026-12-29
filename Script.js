@@ -31,6 +31,9 @@
     radius: 16,
   };
 
+  const INTERACTION_RANGE = 68;
+  let successBanner = { text: "", timer: 0 };
+
   const keysPressed = new Set();
 
   const FLOWER_PALETTES = [
@@ -515,11 +518,30 @@
     }
   }
 
+  function getNearestDamagedPlant() {
+    let nearest = null;
+    let bestDistSq = INTERACTION_RANGE * INTERACTION_RANGE;
+
+    for (const p of magicalPlants) {
+      if (p.state !== "damaged") continue;
+      const dx = fairy.x - p.x;
+      const dy = fairy.y - (p.y - 16);
+      const distSq = dx * dx + dy * dy;
+      if (distSq <= bestDistSq) {
+        bestDistSq = distSq;
+        nearest = p;
+      }
+    }
+    return nearest;
+  }
+
   function setPlantState(plant, nextState) {
     if (nextState !== "damaged" && nextState !== "restored") return;
+    if (plant.state === nextState) return;
     plant.state = nextState;
     if (nextState === "restored") {
-      spawnSparkles(plant.x, plant.y - 26, plant.color, 12);
+      spawnSparkles(plant.x, plant.y - 26, plant.color, 22);
+      successBanner = { text: "Magical Plant Restored!", timer: 120 };
     }
   }
 
@@ -828,6 +850,64 @@
     fairy.wingPhase += 0.24;
   }
 
+  function drawInteractionPrompt() {
+    const target = getNearestDamagedPlant();
+    if (!target) return;
+
+    const label = "Press E to Restore";
+    const px = target.x;
+    const py = target.y - 54 + Math.sin(time * 0.08) * 3;
+
+    ctx.save();
+    ctx.font = "600 13px 'Trebuchet MS', 'Segoe UI', sans-serif";
+    const textWidth = ctx.measureText(label).width;
+    const boxW = textWidth + 20;
+    const boxH = 26;
+
+    ctx.fillStyle = "rgba(10, 20, 40, 0.82)";
+    ctx.strokeStyle = "rgba(255, 232, 163, 0.7)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(px - boxW / 2, py - boxH / 2, boxW, boxH, 999);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffe8a3";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, px, py + 0.5);
+    ctx.restore();
+  }
+
+  function drawSuccessBanner() {
+    if (successBanner.timer <= 0) return;
+    successBanner.timer -= 1;
+
+    const alpha = Math.min(1, successBanner.timer / 30);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = "700 16px 'Trebuchet MS', 'Segoe UI', sans-serif";
+    const textWidth = ctx.measureText(successBanner.text).width;
+    const boxW = textWidth + 32;
+    const boxH = 34;
+    const bx = width / 2;
+    const by = 68;
+
+    ctx.fillStyle = "rgba(16, 48, 42, 0.85)";
+    ctx.strokeStyle = "rgba(158, 240, 200, 0.8)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(bx - boxW / 2, by - boxH / 2, boxW, boxH, 999);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#9ef0c8";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(successBanner.text, bx, by + 0.5);
+    ctx.restore();
+  }
+
   function drawFairy() {
     updateFairyMovement();
 
@@ -968,6 +1048,8 @@
     drawFireflies();
     drawSparkles();
     drawFairy();
+    drawInteractionPrompt();
+    drawSuccessBanner();
 
     requestAnimationFrame(animate);
   }
@@ -988,6 +1070,11 @@
     if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
       event.preventDefault();
       keysPressed.add(key);
+    } else if (key === "e" && !event.repeat) {
+      const target = getNearestDamagedPlant();
+      if (target) {
+        setPlantState(target, "restored");
+      }
     }
   });
 
