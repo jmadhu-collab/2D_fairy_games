@@ -2,8 +2,10 @@
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
   const bloomCountEl = document.getElementById("bloomCount");
+  const levelCountEl = document.getElementById("levelCount");
   const scoreCountEl = document.getElementById("scoreCount");
   const restoredCountEl = document.getElementById("restoredCount");
+  const timerCountEl = document.getElementById("timerCount");
 
   let width = 0;
   let height = 0;
@@ -35,6 +37,9 @@
 
   const INTERACTION_RANGE = 68;
   const POINTS_PER_PLANT = 100;
+  let currentLevel = 1;
+  let levelTimeRemaining = 0; // Countdown in seconds for Level 2+
+  let lastFrameTime = performance.now();
   let score = 0;
   let successBanner = { text: "", timer: 0 };
   const floatingRewards = [];
@@ -630,10 +635,27 @@
     return best;
   }
 
+  function formatTimer(seconds) {
+    const safe = Math.max(0, Math.ceil(seconds));
+    const mins = Math.floor(safe / 60);
+    const secs = safe % 60;
+    return `${mins}:${String(secs).padStart(2, "0")}`;
+  }
+
   function updateScoreHud() {
     const restoredCount = magicalPlants.filter((p) => p.state === "restored").length;
+    levelCountEl.textContent = String(currentLevel);
     scoreCountEl.textContent = String(score);
     restoredCountEl.textContent = `${restoredCount}/${magicalPlants.length}`;
+    timerCountEl.textContent = currentLevel === 1 ? "No Limit" : formatTimer(levelTimeRemaining);
+  }
+
+  function updateTimer(deltaSeconds) {
+    if (currentLevel === 1) return;
+    if (levelTimeRemaining > 0) {
+      levelTimeRemaining = Math.max(0, levelTimeRemaining - deltaSeconds);
+      timerCountEl.textContent = formatTimer(levelTimeRemaining);
+    }
   }
 
   function setPlantState(plant, nextState) {
@@ -1235,8 +1257,11 @@
     ctx.restore();
   }
 
-  function animate() {
+  function animate(now = performance.now()) {
+    const deltaSeconds = Math.min(0.1, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
     time += 1;
+    updateTimer(deltaSeconds);
     drawSkyAndMoon();
     drawHillsAndMeadow();
     drawTrees();
