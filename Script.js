@@ -12,6 +12,7 @@
   const instructionsBtn = document.getElementById("instructionsBtn");
   const instructionsPanel = document.getElementById("instructionsPanel");
   const menuBtn = document.getElementById("menuBtn");
+  const muteBtn = document.getElementById("muteBtn");
 
   let width = 0;
   let height = 0;
@@ -68,6 +69,77 @@
   const collectibles = [];
 
   const keysPressed = new Set();
+
+  // Lightweight Web Audio API Synthesizer for Garden Music & SFX
+  let audioCtx = null;
+  let masterGain = null;
+  let isMuted = false;
+  let bgmInterval = null;
+  const BGM_NOTES = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
+  let bgmStep = 0;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      audioCtx = new AudioContextClass();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = isMuted ? 0 : 0.35;
+      masterGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    if (!bgmInterval) {
+      bgmInterval = setInterval(() => {
+        if (!audioCtx || isMuted || gameMode !== "playing") return;
+        const freq = BGM_NOTES[bgmStep % BGM_NOTES.length];
+        bgmStep += 1;
+        playTone(freq, 0.7, "sine", 0.06);
+      }, 950);
+    }
+  }
+
+  function playTone(freq, duration = 0.2, type = "sine", volume = 0.18, delay = 0) {
+    if (!audioCtx || !masterGain || isMuted) return;
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function playInteractSound() {
+    ensureAudio();
+    playTone(523.25, 0.18, "triangle", 0.2);
+  }
+
+  function playRewardSound() {
+    ensureAudio();
+    playTone(587.33, 0.16, "sine", 0.22, 0);
+    playTone(880.0, 0.25, "sine", 0.22, 0.08);
+  }
+
+  function playWinSound() {
+    ensureAudio();
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+      playTone(f, 0.35, "triangle", 0.22, idx * 0.1);
+    });
+  }
+
+  function playLoseSound() {
+    ensureAudio();
+    [392.0, 349.23, 293.66].forEach((f, idx) => {
+      playTone(f, 0.35, "sine", 0.2, idx * 0.14);
+    });
+  }
 
   const FLOWER_PALETTES = [
     { petal: "#ff8fab", glow: "rgba(255, 143, 171, 0.5)", center: "#ffe599" },
@@ -673,6 +745,7 @@
       timerCountEl.classList.toggle("timer-warning", levelTimeRemaining <= 15);
       if (levelTimeRemaining <= 0) {
         level2Failed = true;
+        playLoseSound();
       }
     }
   }
@@ -685,6 +758,7 @@
     if (nextState === "restored" && wasDamaged) {
       score += POINTS_PER_PLANT;
       updateScoreHud();
+      playRewardSound();
       spawnSparkles(plant.x, plant.y - 26, plant.color, 24);
       spawnSparkles(plant.x, plant.y - 26, "#ffd166", 12);
       floatingRewards.push({
@@ -703,12 +777,14 @@
           playLevel2Btn.disabled = false;
           playLevel2Btn.textContent = "Play Level 2";
         }
+        playWinSound();
         spawnSparkles(fairy.x, fairy.y, "#ffe8a3", 32);
       } else if (allRestored && currentLevel === 2 && !level2Completed && !level2Failed) {
         level2Completed = true;
         const timeBonus = Math.ceil(levelTimeRemaining) * 5;
         score += timeBonus;
         updateScoreHud();
+        playWinSound();
         spawnSparkles(fairy.x, fairy.y, "#ffe8a3", 36);
       }
     }
@@ -818,6 +894,7 @@
         c.collected = true;
         score += c.points;
         updateScoreHud();
+        playRewardSound();
         spawnSparkles(c.x, c.y, c.color, 18);
         floatingRewards.push({
           x: c.x,
@@ -1350,6 +1427,9 @@
     if (dx !== 0 || dy !== 0) {
       fairy.targetX = fairy.x;
       fairy.targetY = fairy.y;
+      if (time % 6 === 0 && sparkles.length < 120) {
+        spawnSparkles(fairy.x, fairy.y + 8, "#ffe8a3", 1);
+      }
     }
 
     fairy.wingPhase += 0.24;
@@ -1678,11 +1758,13 @@
 
       if (target.kind === "water") {
         puzzleState.hasWater = true;
+        playInteractSound();
         spawnSparkles(target.obj.x, target.obj.y, "#90e0ef", 16);
         successBanner = { text: "Collected Moonlit Water!", timer: 110 };
       } else if (target.kind === "stone") {
         target.obj.activated = true;
         puzzleState.stonesActivated += 1;
+        playInteractSound();
         spawnSparkles(target.obj.x, target.obj.y - 6, "#c77dff", 16);
         successBanner = {
           text: `Magic Stone Activated (${puzzleState.stonesActivated}/${magicStones.length})`,
@@ -1690,6 +1772,7 @@
         };
       } else if (target.kind === "light") {
         puzzleState.hasLight = true;
+        playInteractSound();
         spawnSparkles(target.obj.x, target.obj.y - 10, "#ffd166", 16);
         successBanner = { text: "Gathered Fairy Light!", timer: 110 };
       } else if (target.kind === "plant") {
@@ -1711,12 +1794,29 @@
   });
 
   if (playLevel1Btn) {
-    playLevel1Btn.addEventListener("click", startLevel1);
+    playLevel1Btn.addEventListener("click", () => {
+      ensureAudio();
+      startLevel1();
+    });
   }
 
   if (playLevel2Btn) {
     playLevel2Btn.addEventListener("click", () => {
-      if (level2Unlocked) startLevel2();
+      if (level2Unlocked) {
+        ensureAudio();
+        startLevel2();
+      }
+    });
+  }
+
+  if (muteBtn) {
+    muteBtn.addEventListener("click", () => {
+      ensureAudio();
+      isMuted = !isMuted;
+      if (masterGain) {
+        masterGain.gain.value = isMuted ? 0 : 0.35;
+      }
+      muteBtn.textContent = isMuted ? "Sound: Off" : "Sound: On";
     });
   }
 
