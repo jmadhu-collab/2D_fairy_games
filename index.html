@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fairy Garden</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="game-wrapper">
+    <canvas id="gameCanvas" aria-label="Fairy Garden Canvas"></canvas>
+
+    <header class="hud" aria-live="polite">
+      <div class="hud-title">Fairy Garden</div>
+      <div class="hud-stats">
+        <span class="stat-pill">Blooms: <strong id="bloomCount">0</strong></span>
+      </div>
+    </header>
+
+    <footer class="hud-hint">
+      Move your cursor to guide the fairy &bull; Click anywhere to plant a glowing bloom
+    </footer>
+  </main>
+
+  <script src="Script.js"></script>
+</body>
+</html>

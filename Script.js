@@ -1,0 +1,415 @@
+(() => {
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  const bloomCountEl = document.getElementById("bloomCount");
+
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
+  let time = 0;
+
+  const stars = [];
+  const fireflies = [];
+  const grassBlades = [];
+  const mushrooms = [];
+  const flowers = [];
+  const sparkles = [];
+
+  const fairy = {
+    x: 0,
+    y: 0,
+    targetX: 0,
+    targetY: 0,
+    wingPhase: 0,
+  };
+
+  const FLOWER_PALETTES = [
+    { petal: "#ff8fab", glow: "rgba(255, 143, 171, 0.45)", center: "#ffe599" },
+    { petal: "#a0c4ff", glow: "rgba(160, 196, 255, 0.45)", center: "#fff3b0" },
+    { petal: "#cdb4db", glow: "rgba(205, 180, 219, 0.45)", center: "#ffd6a5" },
+    { petal: "#9bf6ff", glow: "rgba(155, 246, 255, 0.45)", center: "#fdffb6" },
+  ];
+
+  function randomRange(min, max) {
+    return Math.random() * (max - min) + min;
+  }
+
+  function resizeCanvas() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (fairy.x === 0 && fairy.y === 0) {
+      fairy.x = width * 0.5;
+      fairy.y = height * 0.45;
+      fairy.targetX = fairy.x;
+      fairy.targetY = fairy.y;
+    }
+
+    initScenery();
+  }
+
+  function initScenery() {
+    stars.length = 0;
+    const starCount = Math.floor((width * height) / 9000);
+    for (let i = 0; i < starCount; i++) {
+      stars.push({
+        x: Math.random() * width,
+        y: Math.random() * height * 0.62,
+        radius: randomRange(0.7, 2.1),
+        twinkleSpeed: randomRange(0.015, 0.045),
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
+    fireflies.length = 0;
+    const fireflyCount = Math.max(22, Math.floor(width / 45));
+    for (let i = 0; i < fireflyCount; i++) {
+      fireflies.push({
+        x: Math.random() * width,
+        y: randomRange(height * 0.25, height * 0.92),
+        vx: randomRange(-0.35, 0.35),
+        vy: randomRange(-0.25, 0.25),
+        radius: randomRange(1.6, 3.2),
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
+    grassBlades.length = 0;
+    const bladeCount = Math.floor(width / 7);
+    for (let i = 0; i < bladeCount; i++) {
+      grassBlades.push({
+        x: (i / bladeCount) * width + randomRange(-4, 4),
+        height: randomRange(22, 56),
+        lean: randomRange(-6, 6),
+        phase: Math.random() * Math.PI * 2,
+        hue: randomRange(135, 158),
+      });
+    }
+
+    mushrooms.length = 0;
+    const mushroomCount = Math.max(5, Math.floor(width / 220));
+    for (let i = 0; i < mushroomCount; i++) {
+      mushrooms.push({
+        x: randomRange(width * 0.06, width * 0.94),
+        y: height * 0.84 + randomRange(10, height * 0.1),
+        scale: randomRange(0.75, 1.25),
+        capColor: i % 2 === 0 ? "#7bdff2" : "#f2b5d4",
+      });
+    }
+  }
+
+  function spawnSparkles(x, y, color, count = 12) {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + randomRange(-0.2, 0.2);
+      const speed = randomRange(0.8, 2.6);
+      sparkles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 0.4,
+        life: 1,
+        decay: randomRange(0.018, 0.035),
+        radius: randomRange(1.5, 3.2),
+        color,
+      });
+    }
+  }
+
+  function plantFlower(x, y) {
+    const minY = height * 0.68;
+    const clampedY = Math.max(minY, Math.min(height - 18, y));
+    const palette = FLOWER_PALETTES[Math.floor(Math.random() * FLOWER_PALETTES.length)];
+
+    flowers.push({
+      x,
+      y: clampedY,
+      stemHeight: randomRange(28, 54),
+      petalCount: Math.floor(randomRange(5, 8)),
+      petalSize: randomRange(7, 11),
+      palette,
+      phase: Math.random() * Math.PI * 2,
+      growth: 0,
+    });
+
+    bloomCountEl.textContent = String(flowers.length);
+    spawnSparkles(x, clampedY - 24, palette.petal, 14);
+  }
+
+  function drawSkyAndMoon() {
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.78);
+    skyGrad.addColorStop(0, "#080d1e");
+    skyGrad.addColorStop(0.5, "#132245");
+    skyGrad.addColorStop(1, "#1e3d4c");
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Soft aurora glow
+    const aurora = ctx.createRadialGradient(
+      width * 0.35,
+      height * 0.25,
+      20,
+      width * 0.35,
+      height * 0.25,
+      width * 0.45
+    );
+    aurora.addColorStop(0, "rgba(104, 216, 184, 0.14)");
+    aurora.addColorStop(0.5, "rgba(122, 162, 247, 0.08)");
+    aurora.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = aurora;
+    ctx.fillRect(0, 0, width, height * 0.75);
+
+    // Twinkling stars
+    for (const s of stars) {
+      const alpha = 0.35 + 0.65 * Math.abs(Math.sin(time * s.twinkleSpeed + s.phase));
+      ctx.fillStyle = `rgba(255, 250, 224, ${alpha.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Glowing moon
+    const moonX = width * 0.82;
+    const moonY = height * 0.18;
+    const moonHalo = ctx.createRadialGradient(moonX, moonY, 12, moonX, moonY, 95);
+    moonHalo.addColorStop(0, "rgba(255, 243, 196, 0.45)");
+    moonHalo.addColorStop(1, "rgba(255, 243, 196, 0)");
+    ctx.fillStyle = moonHalo;
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 95, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#fff5d6";
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 28, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawHillsAndMeadow() {
+    // Distant hills
+    ctx.fillStyle = "#102833";
+    ctx.beginPath();
+    ctx.moveTo(0, height * 0.72);
+    ctx.quadraticCurveTo(width * 0.25, height * 0.61, width * 0.55, height * 0.7);
+    ctx.quadraticCurveTo(width * 0.8, height * 0.78, width, height * 0.66);
+    ctx.lineTo(width, height);
+    ctx.lineTo(0, height);
+    ctx.closePath();
+    ctx.fill();
+
+    // Foreground meadow
+    const meadowGrad = ctx.createLinearGradient(0, height * 0.68, 0, height);
+    meadowGrad.addColorStop(0, "#153b34");
+    meadowGrad.addColorStop(0.45, "#0f2e28");
+    meadowGrad.addColorStop(1, "#081c18");
+    ctx.fillStyle = meadowGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, height * 0.74);
+    ctx.quadraticCurveTo(width * 0.35, height * 0.68, width * 0.7, height * 0.73);
+    ctx.quadraticCurveTo(width * 0.88, height * 0.76, width, height * 0.71);
+    ctx.lineTo(width, height);
+    ctx.lineTo(0, height);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawMushrooms() {
+    for (const m of mushrooms) {
+      ctx.save();
+      ctx.translate(m.x, m.y);
+      ctx.scale(m.scale, m.scale);
+
+      // Stem
+      ctx.fillStyle = "#e9ecef";
+      ctx.beginPath();
+      ctx.roundRect(-4, -14, 8, 16, 4);
+      ctx.fill();
+
+      // Cap glow
+      ctx.fillStyle = m.capColor;
+      ctx.shadowColor = m.capColor;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(0, -14, 14, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  function drawGrass() {
+    const baseY = height;
+    for (const b of grassBlades) {
+      const sway = Math.sin(time * 0.025 + b.phase) * 5 + b.lean;
+      ctx.strokeStyle = `hsla(${b.hue}, 48%, 26%, 0.75)`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(b.x, baseY);
+      ctx.quadraticCurveTo(b.x + sway * 0.5, baseY - b.height * 0.55, b.x + sway, baseY - b.height);
+      ctx.stroke();
+    }
+  }
+
+  function drawFlowers() {
+    for (const f of flowers) {
+      if (f.growth < 1) {
+        f.growth = Math.min(1, f.growth + 0.05);
+      }
+
+      const sway = Math.sin(time * 0.03 + f.phase) * 4;
+      const topX = f.x + sway;
+      const topY = f.y - f.stemHeight * f.growth;
+
+      // Stem
+      ctx.strokeStyle = "#52b788";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(f.x, f.y);
+      ctx.quadraticCurveTo(f.x + sway * 0.4, (f.y + topY) * 0.5, topX, topY);
+      ctx.stroke();
+
+      // Bloom
+      ctx.save();
+      ctx.translate(topX, topY);
+      ctx.scale(f.growth, f.growth);
+
+      ctx.shadowColor = f.palette.glow;
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = f.palette.petal;
+
+      for (let i = 0; i < f.petalCount; i++) {
+        const angle = (Math.PI * 2 * i) / f.petalCount;
+        ctx.save();
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.ellipse(0, -f.petalSize * 0.85, f.petalSize * 0.42, f.petalSize * 0.78, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = f.palette.center;
+      ctx.beginPath();
+      ctx.arc(0, 0, f.petalSize * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  function drawFireflies() {
+    for (const f of fireflies) {
+      f.x += f.vx + Math.sin(time * 0.015 + f.phase) * 0.2;
+      f.y += f.vy + Math.cos(time * 0.015 + f.phase) * 0.15;
+
+      if (f.x < -10) f.x = width + 10;
+      if (f.x > width + 10) f.x = -10;
+      if (f.y < height * 0.2) f.y = height * 0.9;
+      if (f.y > height * 0.95) f.y = height * 0.25;
+
+      const glowAlpha = 0.35 + 0.65 * Math.abs(Math.sin(time * 0.04 + f.phase));
+      ctx.fillStyle = `rgba(216, 255, 148, ${glowAlpha.toFixed(2)})`;
+      ctx.shadowColor = "rgba(216, 255, 148, 0.8)";
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  function drawSparkles() {
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const sp = sparkles[i];
+      sp.x += sp.vx;
+      sp.y += sp.vy;
+      sp.life -= sp.decay;
+
+      if (sp.life <= 0) {
+        sparkles.splice(i, 1);
+        continue;
+      }
+
+      ctx.globalAlpha = sp.life;
+      ctx.fillStyle = sp.color;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawFairy() {
+    fairy.x += (fairy.targetX - fairy.x) * 0.08;
+    fairy.y += (fairy.targetY - fairy.y) * 0.08;
+    fairy.wingPhase += 0.22;
+
+    const bobY = Math.sin(time * 0.06) * 4;
+    const fx = fairy.x;
+    const fy = fairy.y + bobY;
+    const wingSpread = 8 + Math.sin(fairy.wingPhase) * 4;
+
+    ctx.save();
+    ctx.translate(fx, fy);
+
+    // Wings
+    ctx.fillStyle = "rgba(189, 224, 254, 0.55)";
+    ctx.beginPath();
+    ctx.ellipse(-7, -3, wingSpread, 5, -0.45, 0, Math.PI * 2);
+    ctx.ellipse(7, -3, wingSpread, 5, 0.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fairy aura
+    const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
+    aura.addColorStop(0, "rgba(255, 244, 184, 0.95)");
+    aura.addColorStop(0.5, "rgba(255, 214, 165, 0.35)");
+    aura.addColorStop(1, "rgba(255, 214, 165, 0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Core
+    ctx.fillStyle = "#fff9db";
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function animate() {
+    time += 1;
+    drawSkyAndMoon();
+    drawHillsAndMeadow();
+    drawMushrooms();
+    drawFlowers();
+    drawGrass();
+    drawFireflies();
+    drawSparkles();
+    drawFairy();
+
+    requestAnimationFrame(animate);
+  }
+
+  canvas.addEventListener("pointermove", (event) => {
+    fairy.targetX = event.clientX;
+    fairy.targetY = event.clientY;
+  });
+
+  canvas.addEventListener("pointerdown", (event) => {
+    fairy.targetX = event.clientX;
+    fairy.targetY = event.clientY;
+    plantFlower(event.clientX, event.clientY);
+  });
+
+  window.addEventListener("resize", resizeCanvas);
+
+  resizeCanvas();
+  animate();
+})();
