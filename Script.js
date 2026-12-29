@@ -14,6 +14,7 @@
   const trees = [];
   const bushes = [];
   const rocks = [];
+  const fences = [];
   const mushrooms = [];
   const magicalPlants = [];
   const flowers = [];
@@ -27,6 +28,7 @@
     wingPhase: 0,
     speed: 4.5,
     padding: 28,
+    radius: 16,
   };
 
   const keysPressed = new Set();
@@ -162,6 +164,13 @@
     for (const r of rockPositions) {
       rocks.push(r);
     }
+
+    // 5b. Fences (decorative fantasy garden fences along side perimeters)
+    fences.length = 0;
+    fences.push(
+      { x: width * 0.02, y: height * 0.68, w: 96, h: 22 },
+      { x: width * 0.86, y: height * 0.68, w: 96, h: 22 }
+    );
 
     // 6. Glowing Mushrooms (near trees, bushes, and rocks)
     mushrooms.length = 0;
@@ -456,6 +465,27 @@
     }
   }
 
+  function drawFences() {
+    for (const f of fences) {
+      ctx.save();
+      // Horizontal rails
+      ctx.fillStyle = "#6f4e37";
+      ctx.fillRect(f.x, f.y + 4, f.w, 5);
+      ctx.fillRect(f.x, f.y + 14, f.w, 5);
+
+      // Vertical posts
+      ctx.fillStyle = "#8b5e3c";
+      const postCount = 4;
+      for (let i = 0; i < postCount; i++) {
+        const px = f.x + (i * (f.w - 10)) / (postCount - 1);
+        ctx.beginPath();
+        ctx.roundRect(px, f.y - 4, 10, f.h + 6, 3);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
   function drawRocks() {
     for (const r of rocks) {
       ctx.save();
@@ -713,6 +743,57 @@
     fairy.y = Math.max(minY, Math.min(maxY, fairy.y));
   }
 
+  function pushOutOfCircle(cx, cy, cr) {
+    const dx = fairy.x - cx;
+    const dy = fairy.y - cy;
+    const minDist = fairy.radius + cr;
+    const distSq = dx * dx + dy * dy;
+
+    if (distSq < minDist * minDist) {
+      const dist = Math.sqrt(distSq) || 0.001;
+      const overlap = minDist - dist;
+      fairy.x += (dx / dist) * overlap;
+      fairy.y += (dy / dist) * overlap;
+    }
+  }
+
+  function pushOutOfRect(rx, ry, rw, rh) {
+    const closestX = Math.max(rx, Math.min(fairy.x, rx + rw));
+    const closestY = Math.max(ry, Math.min(fairy.y, ry + rh));
+    const dx = fairy.x - closestX;
+    const dy = fairy.y - closestY;
+    const distSq = dx * dx + dy * dy;
+
+    if (distSq < fairy.radius * fairy.radius) {
+      const dist = Math.sqrt(distSq);
+      if (dist > 0.001) {
+        const overlap = fairy.radius - dist;
+        fairy.x += (dx / dist) * overlap;
+        fairy.y += (dy / dist) * overlap;
+      } else {
+        // Fallback if center is inside rect
+        fairy.y = ry - fairy.radius;
+      }
+    }
+  }
+
+  function resolveObstacleCollisions() {
+    // 1. Trees (trunk base collider)
+    for (const t of trees) {
+      pushOutOfCircle(t.x, t.y - 10, 16);
+    }
+
+    // 2. Rocks (elliptical/circular collider)
+    for (const r of rocks) {
+      pushOutOfCircle(r.x, r.y, Math.max(r.rx, r.ry) * 0.78);
+    }
+
+    // 3. Fences (AABB collider)
+    for (const f of fences) {
+      pushOutOfRect(f.x, f.y - 2, f.w, f.h);
+    }
+  }
+
   function updateFairyMovement() {
     let dx = 0;
     let dy = 0;
@@ -732,9 +813,18 @@
       fairy.targetY += dy * fairy.speed;
     }
 
-    clampFairyPosition();
     fairy.x += (fairy.targetX - fairy.x) * 0.14;
     fairy.y += (fairy.targetY - fairy.y) * 0.14;
+
+    resolveObstacleCollisions();
+    clampFairyPosition();
+
+    // Keep target synced with resolved position when using keyboard
+    if (dx !== 0 || dy !== 0) {
+      fairy.targetX = fairy.x;
+      fairy.targetY = fairy.y;
+    }
+
     fairy.wingPhase += 0.24;
   }
 
@@ -868,6 +958,7 @@
     drawSkyAndMoon();
     drawHillsAndMeadow();
     drawTrees();
+    drawFences();
     drawBushes();
     drawRocks();
     drawMushrooms();
