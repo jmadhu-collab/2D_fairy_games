@@ -11,6 +11,9 @@
   const stars = [];
   const fireflies = [];
   const grassBlades = [];
+  const trees = [];
+  const bushes = [];
+  const rocks = [];
   const mushrooms = [];
   const flowers = [];
   const sparkles = [];
@@ -24,10 +27,11 @@
   };
 
   const FLOWER_PALETTES = [
-    { petal: "#ff8fab", glow: "rgba(255, 143, 171, 0.45)", center: "#ffe599" },
-    { petal: "#a0c4ff", glow: "rgba(160, 196, 255, 0.45)", center: "#fff3b0" },
-    { petal: "#cdb4db", glow: "rgba(205, 180, 219, 0.45)", center: "#ffd6a5" },
-    { petal: "#9bf6ff", glow: "rgba(155, 246, 255, 0.45)", center: "#fdffb6" },
+    { petal: "#ff8fab", glow: "rgba(255, 143, 171, 0.5)", center: "#ffe599" },
+    { petal: "#a0c4ff", glow: "rgba(160, 196, 255, 0.5)", center: "#fff3b0" },
+    { petal: "#cdb4db", glow: "rgba(205, 180, 219, 0.5)", center: "#ffd6a5" },
+    { petal: "#9bf6ff", glow: "rgba(155, 246, 255, 0.5)", center: "#fdffb6" },
+    { petal: "#ffcad4", glow: "rgba(255, 202, 212, 0.5)", center: "#ffd166" },
   ];
 
   function randomRange(min, max) {
@@ -45,7 +49,7 @@
 
     if (fairy.x === 0 && fairy.y === 0) {
       fairy.x = width * 0.5;
-      fairy.y = height * 0.45;
+      fairy.y = height * 0.48;
       fairy.targetX = fairy.x;
       fairy.targetY = fairy.y;
     }
@@ -54,24 +58,26 @@
   }
 
   function initScenery() {
+    // 1. Stars
     stars.length = 0;
-    const starCount = Math.floor((width * height) / 9000);
+    const starCount = Math.floor((width * height) / 9500);
     for (let i = 0; i < starCount; i++) {
       stars.push({
         x: Math.random() * width,
-        y: Math.random() * height * 0.62,
-        radius: randomRange(0.7, 2.1),
+        y: Math.random() * height * 0.58,
+        radius: randomRange(0.7, 2.0),
         twinkleSpeed: randomRange(0.015, 0.045),
         phase: Math.random() * Math.PI * 2,
       });
     }
 
+    // 2. Fireflies
     fireflies.length = 0;
-    const fireflyCount = Math.max(22, Math.floor(width / 45));
+    const fireflyCount = Math.max(24, Math.floor(width / 42));
     for (let i = 0; i < fireflyCount; i++) {
       fireflies.push({
         x: Math.random() * width,
-        y: randomRange(height * 0.25, height * 0.92),
+        y: randomRange(height * 0.22, height * 0.9),
         vx: randomRange(-0.35, 0.35),
         vy: randomRange(-0.25, 0.25),
         radius: randomRange(1.6, 3.2),
@@ -79,27 +85,129 @@
       });
     }
 
+    // 3. Framing Fantasy Trees (placed on left & right edges so center stays open)
+    trees.length = 0;
+    trees.push(
+      {
+        x: width * 0.07,
+        y: height * 0.78,
+        trunkHeight: height * 0.28,
+        lean: 16,
+        canopyRadius: Math.min(width, height) * 0.13,
+        leafColor: "#1b5e57",
+        highlightColor: "#48bfa9",
+        blossomColor: "#ff9ebb",
+      },
+      {
+        x: width * 0.17,
+        y: height * 0.73,
+        trunkHeight: height * 0.21,
+        lean: -10,
+        canopyRadius: Math.min(width, height) * 0.095,
+        leafColor: "#184e59",
+        highlightColor: "#56cfe1",
+        blossomColor: "#cdb4db",
+      },
+      {
+        x: width * 0.93,
+        y: height * 0.79,
+        trunkHeight: height * 0.3,
+        lean: -18,
+        canopyRadius: Math.min(width, height) * 0.135,
+        leafColor: "#1b5e57",
+        highlightColor: "#48bfa9",
+        blossomColor: "#ffd6a5",
+      },
+      {
+        x: width * 0.83,
+        y: height * 0.73,
+        trunkHeight: height * 0.2,
+        lean: 12,
+        canopyRadius: Math.min(width, height) * 0.09,
+        leafColor: "#1e5245",
+        highlightColor: "#64dfdf",
+        blossomColor: "#ff8fab",
+      }
+    );
+
+    // 4. Bushes (nestled along the perimeter and tree bases)
+    bushes.length = 0;
+    const bushPositions = [
+      { x: width * 0.04, y: height * 0.82, r: 34, berries: "#ff8fab" },
+      { x: width * 0.13, y: height * 0.79, r: 28, berries: "#a0c4ff" },
+      { x: width * 0.24, y: height * 0.76, r: 24, berries: "#ffd166" },
+      { x: width * 0.76, y: height * 0.76, r: 24, berries: "#cdb4db" },
+      { x: width * 0.87, y: height * 0.8, r: 30, berries: "#9bf6ff" },
+      { x: width * 0.96, y: height * 0.83, r: 35, berries: "#ff8fab" },
+    ];
+    for (const b of bushPositions) {
+      bushes.push(b);
+    }
+
+    // 5. Rocks (mossy stepping stones & perimeter boulders)
+    rocks.length = 0;
+    const rockPositions = [
+      { x: width * 0.11, y: height * 0.87, rx: 28, ry: 16, moss: true },
+      { x: width * 0.29, y: height * 0.89, rx: 20, ry: 11, moss: true },
+      { x: width * 0.44, y: height * 0.91, rx: 22, ry: 10, moss: false },
+      { x: width * 0.57, y: height * 0.89, rx: 19, ry: 9, moss: true },
+      { x: width * 0.71, y: height * 0.9, rx: 24, ry: 12, moss: false },
+      { x: width * 0.89, y: height * 0.88, rx: 30, ry: 17, moss: true },
+    ];
+    for (const r of rockPositions) {
+      rocks.push(r);
+    }
+
+    // 6. Glowing Mushrooms (near trees, bushes, and rocks)
+    mushrooms.length = 0;
+    const mushroomSpots = [
+      { x: width * 0.09, y: height * 0.86, scale: 1.05, capColor: "#7bdff2" },
+      { x: width * 0.15, y: height * 0.84, scale: 0.75, capColor: "#f2b5d4" },
+      { x: width * 0.26, y: height * 0.82, scale: 0.85, capColor: "#b8f2e6" },
+      { x: width * 0.74, y: height * 0.83, scale: 0.85, capColor: "#cdb4db" },
+      { x: width * 0.85, y: height * 0.85, scale: 1.1, capColor: "#7bdff2" },
+      { x: width * 0.91, y: height * 0.87, scale: 0.8, capColor: "#f2b5d4" },
+    ];
+    for (const m of mushroomSpots) {
+      mushrooms.push(m);
+    }
+
+    // 7. Grass blades
     grassBlades.length = 0;
     const bladeCount = Math.floor(width / 7);
     for (let i = 0; i < bladeCount; i++) {
       grassBlades.push({
         x: (i / bladeCount) * width + randomRange(-4, 4),
-        height: randomRange(22, 56),
+        height: randomRange(20, 52),
         lean: randomRange(-6, 6),
         phase: Math.random() * Math.PI * 2,
-        hue: randomRange(135, 158),
+        hue: randomRange(138, 162),
       });
     }
 
-    mushrooms.length = 0;
-    const mushroomCount = Math.max(5, Math.floor(width / 220));
-    for (let i = 0; i < mushroomCount; i++) {
-      mushrooms.push({
-        x: randomRange(width * 0.06, width * 0.94),
-        y: height * 0.84 + randomRange(10, height * 0.1),
-        scale: randomRange(0.75, 1.25),
-        capColor: i % 2 === 0 ? "#7bdff2" : "#f2b5d4",
-      });
+    // 8. Initial ambient flowers (only if none planted yet)
+    if (flowers.length === 0) {
+      const initialSpots = [
+        { x: width * 0.21, y: height * 0.86 },
+        { x: width * 0.36, y: height * 0.83 },
+        { x: width * 0.5, y: height * 0.85 },
+        { x: width * 0.64, y: height * 0.82 },
+        { x: width * 0.79, y: height * 0.87 },
+      ];
+      for (const spot of initialSpots) {
+        const palette = FLOWER_PALETTES[Math.floor(Math.random() * FLOWER_PALETTES.length)];
+        flowers.push({
+          x: spot.x,
+          y: spot.y,
+          stemHeight: randomRange(28, 46),
+          petalCount: Math.floor(randomRange(5, 8)),
+          petalSize: randomRange(7, 10),
+          palette,
+          phase: Math.random() * Math.PI * 2,
+          growth: 1,
+        });
+      }
+      bloomCountEl.textContent = String(flowers.length);
     }
   }
 
@@ -121,7 +229,7 @@
   }
 
   function plantFlower(x, y) {
-    const minY = height * 0.68;
+    const minY = height * 0.7;
     const clampedY = Math.max(minY, Math.min(height - 18, y));
     const palette = FLOWER_PALETTES[Math.floor(Math.random() * FLOWER_PALETTES.length)];
 
@@ -150,15 +258,15 @@
 
     // Soft aurora glow
     const aurora = ctx.createRadialGradient(
-      width * 0.35,
-      height * 0.25,
+      width * 0.42,
+      height * 0.24,
       20,
-      width * 0.35,
-      height * 0.25,
-      width * 0.45
+      width * 0.42,
+      height * 0.24,
+      width * 0.48
     );
-    aurora.addColorStop(0, "rgba(104, 216, 184, 0.14)");
-    aurora.addColorStop(0.5, "rgba(122, 162, 247, 0.08)");
+    aurora.addColorStop(0, "rgba(104, 216, 184, 0.16)");
+    aurora.addColorStop(0.5, "rgba(160, 196, 255, 0.09)");
     aurora.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = aurora;
     ctx.fillRect(0, 0, width, height * 0.75);
@@ -173,7 +281,7 @@
     }
 
     // Glowing moon
-    const moonX = width * 0.82;
+    const moonX = width * 0.78;
     const moonY = height * 0.18;
     const moonHalo = ctx.createRadialGradient(moonX, moonY, 12, moonX, moonY, 95);
     moonHalo.addColorStop(0, "rgba(255, 243, 196, 0.45)");
@@ -203,7 +311,7 @@
 
     // Foreground meadow
     const meadowGrad = ctx.createLinearGradient(0, height * 0.68, 0, height);
-    meadowGrad.addColorStop(0, "#153b34");
+    meadowGrad.addColorStop(0, "#17423a");
     meadowGrad.addColorStop(0.45, "#0f2e28");
     meadowGrad.addColorStop(1, "#081c18");
     ctx.fillStyle = meadowGrad;
@@ -215,6 +323,110 @@
     ctx.lineTo(0, height);
     ctx.closePath();
     ctx.fill();
+  }
+
+  function drawTrees() {
+    for (const t of trees) {
+      const topX = t.x + t.lean;
+      const topY = t.y - t.trunkHeight;
+
+      // Trunk
+      ctx.strokeStyle = "#4a3525";
+      ctx.lineWidth = 16;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(t.x, t.y);
+      ctx.quadraticCurveTo(t.x + t.lean * 0.3, t.y - t.trunkHeight * 0.5, topX, topY);
+      ctx.stroke();
+
+      // Canopy clusters
+      const r = t.canopyRadius;
+      ctx.fillStyle = t.leafColor;
+      ctx.beginPath();
+      ctx.arc(topX, topY, r, 0, Math.PI * 2);
+      ctx.arc(topX - r * 0.65, topY + r * 0.2, r * 0.72, 0, Math.PI * 2);
+      ctx.arc(topX + r * 0.65, topY + r * 0.2, r * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Canopy highlight
+      ctx.fillStyle = t.highlightColor;
+      ctx.globalAlpha = 0.25;
+      ctx.beginPath();
+      ctx.arc(topX - r * 0.2, topY - r * 0.25, r * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      // Glowing tree blossoms
+      ctx.fillStyle = t.blossomColor;
+      ctx.shadowColor = t.blossomColor;
+      ctx.shadowBlur = 8;
+      for (let i = 0; i < 5; i++) {
+        const angle = i * 1.25 + 0.4;
+        const bx = topX + Math.cos(angle) * r * 0.55;
+        const by = topY + Math.sin(angle) * r * 0.4;
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  function drawBushes() {
+    for (const b of bushes) {
+      ctx.fillStyle = "#14453d";
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.arc(b.x - b.r * 0.65, b.y + b.r * 0.2, b.r * 0.72, 0, Math.PI * 2);
+      ctx.arc(b.x + b.r * 0.65, b.y + b.r * 0.2, b.r * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glowing berries/flowers on bush
+      ctx.fillStyle = b.berries;
+      ctx.shadowColor = b.berries;
+      ctx.shadowBlur = 6;
+      const offsets = [
+        [-0.4, -0.2],
+        [0.2, -0.35],
+        [0.5, 0.05],
+        [-0.1, 0.15],
+      ];
+      for (const [ox, oy] of offsets) {
+        ctx.beginPath();
+        ctx.arc(b.x + ox * b.r, b.y + oy * b.r, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  function drawRocks() {
+    for (const r of rocks) {
+      ctx.save();
+      ctx.translate(r.x, r.y);
+
+      // Rock body
+      ctx.fillStyle = "#3b4d59";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r.rx, r.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Soft highlight
+      ctx.fillStyle = "#526978";
+      ctx.beginPath();
+      ctx.ellipse(-r.rx * 0.2, -r.ry * 0.25, r.rx * 0.55, r.ry * 0.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Optional moss cap
+      if (r.moss) {
+        ctx.fillStyle = "#2d6a4f";
+        ctx.beginPath();
+        ctx.ellipse(-r.rx * 0.1, -r.ry * 0.55, r.rx * 0.6, r.ry * 0.3, 0, 0, Math.PI);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
   }
 
   function drawMushrooms() {
@@ -237,6 +449,14 @@
       ctx.arc(0, -14, 14, Math.PI, 0);
       ctx.closePath();
       ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Spots
+      ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+      ctx.beginPath();
+      ctx.arc(-5, -20, 2, 0, Math.PI * 2);
+      ctx.arc(4, -18, 1.6, 0, Math.PI * 2);
+      ctx.fill();
 
       ctx.restore();
     }
@@ -246,7 +466,7 @@
     const baseY = height;
     for (const b of grassBlades) {
       const sway = Math.sin(time * 0.025 + b.phase) * 5 + b.lean;
-      ctx.strokeStyle = `hsla(${b.hue}, 48%, 26%, 0.75)`;
+      ctx.strokeStyle = `hsla(${b.hue}, 48%, 28%, 0.78)`;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(b.x, baseY);
@@ -387,6 +607,9 @@
     time += 1;
     drawSkyAndMoon();
     drawHillsAndMeadow();
+    drawTrees();
+    drawBushes();
+    drawRocks();
     drawMushrooms();
     drawFlowers();
     drawGrass();
