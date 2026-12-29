@@ -2,6 +2,8 @@
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
   const bloomCountEl = document.getElementById("bloomCount");
+  const scoreCountEl = document.getElementById("scoreCount");
+  const restoredCountEl = document.getElementById("restoredCount");
 
   let width = 0;
   let height = 0;
@@ -32,7 +34,10 @@
   };
 
   const INTERACTION_RANGE = 68;
+  const POINTS_PER_PLANT = 100;
+  let score = 0;
   let successBanner = { text: "", timer: 0 };
+  const floatingRewards = [];
 
   const puzzleState = {
     hasWater: false,
@@ -271,6 +276,8 @@
       radius: 22,
       collected: puzzleState.hasLight,
     };
+
+    updateScoreHud();
 
     // 7. Grass blades
     grassBlades.length = 0;
@@ -623,13 +630,29 @@
     return best;
   }
 
+  function updateScoreHud() {
+    const restoredCount = magicalPlants.filter((p) => p.state === "restored").length;
+    scoreCountEl.textContent = String(score);
+    restoredCountEl.textContent = `${restoredCount}/${magicalPlants.length}`;
+  }
+
   function setPlantState(plant, nextState) {
     if (nextState !== "damaged" && nextState !== "restored") return;
     if (plant.state === nextState) return;
+    const wasDamaged = plant.state === "damaged";
     plant.state = nextState;
-    if (nextState === "restored") {
-      spawnSparkles(plant.x, plant.y - 26, plant.color, 22);
-      successBanner = { text: "Magical Plant Restored!", timer: 120 };
+    if (nextState === "restored" && wasDamaged) {
+      score += POINTS_PER_PLANT;
+      updateScoreHud();
+      spawnSparkles(plant.x, plant.y - 26, plant.color, 24);
+      spawnSparkles(plant.x, plant.y - 26, "#ffd166", 12);
+      floatingRewards.push({
+        x: plant.x,
+        y: plant.y - 44,
+        text: `+${POINTS_PER_PLANT}`,
+        life: 1,
+      });
+      successBanner = { text: `Magical Plant Restored! +${POINTS_PER_PLANT} pts`, timer: 120 };
     }
   }
 
@@ -1036,6 +1059,28 @@
     ctx.restore();
   }
 
+  function drawFloatingRewards() {
+    for (let i = floatingRewards.length - 1; i >= 0; i--) {
+      const r = floatingRewards[i];
+      r.y -= 0.7;
+      r.life -= 0.018;
+      if (r.life <= 0) {
+        floatingRewards.splice(i, 1);
+        continue;
+      }
+
+      ctx.save();
+      ctx.globalAlpha = r.life;
+      ctx.font = "700 18px 'Trebuchet MS', 'Segoe UI', sans-serif";
+      ctx.fillStyle = "#ffe8a3";
+      ctx.shadowColor = "rgba(255, 209, 102, 0.85)";
+      ctx.shadowBlur = 10;
+      ctx.textAlign = "center";
+      ctx.fillText(r.text, r.x, r.y);
+      ctx.restore();
+    }
+  }
+
   function drawSuccessBanner() {
     if (successBanner.timer <= 0) return;
     successBanner.timer -= 1;
@@ -1207,6 +1252,7 @@
     drawSparkles();
     drawFairy();
     drawInteractionPrompt();
+    drawFloatingRewards();
     drawSuccessBanner();
 
     requestAnimationFrame(animate);
