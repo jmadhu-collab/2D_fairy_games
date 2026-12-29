@@ -39,6 +39,7 @@
   const POINTS_PER_PLANT = 100;
   let currentLevel = 1;
   let levelTimeRemaining = 0; // Countdown in seconds for Level 2+
+  let level1Completed = false;
   let lastFrameTime = performance.now();
   let score = 0;
   let successBanner = { text: "", timer: 0 };
@@ -675,6 +676,12 @@
         life: 1,
       });
       successBanner = { text: `Magical Plant Restored! +${POINTS_PER_PLANT} pts`, timer: 120 };
+
+      const allRestored = magicalPlants.every((p) => p.state === "restored");
+      if (allRestored && !level1Completed) {
+        level1Completed = true;
+        spawnSparkles(fairy.x, fairy.y, "#ffe8a3", 32);
+      }
     }
   }
 
@@ -1103,6 +1110,41 @@
     }
   }
 
+  function drawLevelCompleteOverlay() {
+    if (!level1Completed) return;
+
+    ctx.save();
+    const boxW = Math.min(460, width - 40);
+    const boxH = 120;
+    const bx = width / 2;
+    const by = height * 0.34;
+
+    ctx.fillStyle = "rgba(10, 24, 42, 0.88)";
+    ctx.strokeStyle = "rgba(255, 232, 163, 0.85)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(bx - boxW / 2, by - boxH / 2, boxW, boxH, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.font = "700 24px 'Trebuchet MS', 'Segoe UI', sans-serif";
+    ctx.fillStyle = "#ffe8a3";
+    ctx.fillText("Level 1 Complete!", bx, by - 26);
+
+    ctx.font = "600 15px 'Trebuchet MS', 'Segoe UI', sans-serif";
+    ctx.fillStyle = "#9ef0c8";
+    ctx.fillText(`All ${magicalPlants.length} Magical Plants Restored • Score: ${score}`, bx, by + 6);
+
+    ctx.font = "400 13px 'Trebuchet MS', 'Segoe UI', sans-serif";
+    ctx.fillStyle = "rgba(244, 247, 255, 0.85)";
+    ctx.fillText("You mastered fairy movement, environmental puzzles, and restoration!", bx, by + 34);
+
+    ctx.restore();
+  }
+
   function drawSuccessBanner() {
     if (successBanner.timer <= 0) return;
     successBanner.timer -= 1;
@@ -1279,6 +1321,7 @@
     drawInteractionPrompt();
     drawFloatingRewards();
     drawSuccessBanner();
+    drawLevelCompleteOverlay();
 
     requestAnimationFrame(animate);
   }
