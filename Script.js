@@ -54,6 +54,7 @@
   let waterSource = null;
   let lightSource = null;
   const magicStones = [];
+  const movingBlockers = [];
 
   const keysPressed = new Set();
 
@@ -758,6 +759,119 @@
     }
   }
 
+  function initLevel2Blockers() {
+    movingBlockers.length = 0;
+    // Horizontal moving magical stone
+    movingBlockers.push({
+      kind: "stone",
+      x: width * 0.35,
+      y: height * 0.56,
+      radius: 20,
+      vx: 110,
+      vy: 0,
+      minX: width * 0.25,
+      maxX: width * 0.75,
+      minY: height * 0.56,
+      maxY: height * 0.56,
+    });
+    // Vertical moving garden barrier
+    movingBlockers.push({
+      kind: "barrier",
+      x: width * 0.5,
+      y: height * 0.44,
+      w: 72,
+      h: 18,
+      vx: 0,
+      vy: 90,
+      minX: width * 0.5,
+      maxX: width * 0.5,
+      minY: height * 0.32,
+      maxY: height * 0.64,
+    });
+  }
+
+  function startLevel2() {
+    currentLevel = 2;
+    level1Completed = false;
+    levelTimeRemaining = 90;
+    puzzleState.hasWater = false;
+    puzzleState.hasLight = false;
+    puzzleState.stonesActivated = 0;
+
+    for (const p of magicalPlants) {
+      p.state = "damaged";
+    }
+    for (const s of magicStones) {
+      s.activated = false;
+    }
+
+    initLevel2Blockers();
+    updateScoreHud();
+    successBanner = { text: "Level 2: Watch out for Moving Blockers!", timer: 140 };
+  }
+
+  function updateMovingBlockers(deltaSeconds) {
+    if (currentLevel < 2) return;
+
+    for (const b of movingBlockers) {
+      b.x += b.vx * deltaSeconds;
+      b.y += b.vy * deltaSeconds;
+
+      if (b.vx !== 0) {
+        if (b.x <= b.minX) {
+          b.x = b.minX;
+          b.vx = Math.abs(b.vx);
+        } else if (b.x >= b.maxX) {
+          b.x = b.maxX;
+          b.vx = -Math.abs(b.vx);
+        }
+      }
+
+      if (b.vy !== 0) {
+        if (b.y <= b.minY) {
+          b.y = b.minY;
+          b.vy = Math.abs(b.vy);
+        } else if (b.y >= b.maxY) {
+          b.y = b.maxY;
+          b.vy = -Math.abs(b.vy);
+        }
+      }
+    }
+  }
+
+  function drawMovingBlockers() {
+    if (currentLevel < 2) return;
+
+    for (const b of movingBlockers) {
+      ctx.save();
+      if (b.kind === "stone") {
+        ctx.translate(b.x, b.y);
+        ctx.fillStyle = "#5a4fcf";
+        ctx.shadowColor = "#c77dff";
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(0, 0, b.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "#e0aaff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, b.radius * 0.55, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (b.kind === "barrier") {
+        ctx.fillStyle = "#7f4f24";
+        ctx.strokeStyle = "#ffd166";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 6);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
   function drawPuzzleObjects() {
     // 1. Water Source (Moonlit Spring)
     if (waterSource) {
@@ -1023,6 +1137,17 @@
     for (const f of fences) {
       pushOutOfRect(f.x, f.y - 2, f.w, f.h);
     }
+
+    // 4. Moving Blockers (Level 2+)
+    if (currentLevel >= 2) {
+      for (const b of movingBlockers) {
+        if (b.kind === "stone") {
+          pushOutOfCircle(b.x, b.y, b.radius);
+        } else if (b.kind === "barrier") {
+          pushOutOfRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h);
+        }
+      }
+    }
   }
 
   function updateFairyMovement() {
@@ -1140,7 +1265,7 @@
 
     ctx.font = "400 13px 'Trebuchet MS', 'Segoe UI', sans-serif";
     ctx.fillStyle = "rgba(244, 247, 255, 0.85)";
-    ctx.fillText("You mastered fairy movement, environmental puzzles, and restoration!", bx, by + 34);
+    ctx.fillText("Press ENTER to advance to Level 2 (Moving Blockers & Timer)", bx, by + 34);
 
     ctx.restore();
   }
@@ -1304,6 +1429,7 @@
     lastFrameTime = now;
     time += 1;
     updateTimer(deltaSeconds);
+    updateMovingBlockers(deltaSeconds);
     drawSkyAndMoon();
     drawHillsAndMeadow();
     drawTrees();
@@ -1312,6 +1438,7 @@
     drawRocks();
     drawMushrooms();
     drawPuzzleObjects();
+    drawMovingBlockers();
     drawMagicalPlants();
     drawFlowers();
     drawGrass();
@@ -1342,6 +1469,8 @@
     if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
       event.preventDefault();
       keysPressed.add(key);
+    } else if (key === "enter" && level1Completed && currentLevel === 1) {
+      startLevel2();
     } else if (key === "e" && !event.repeat) {
       const target = getNearestInteractable();
       if (!target) return;
