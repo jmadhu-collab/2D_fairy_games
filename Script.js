@@ -6,6 +6,12 @@
   const scoreCountEl = document.getElementById("scoreCount");
   const restoredCountEl = document.getElementById("restoredCount");
   const timerCountEl = document.getElementById("timerCount");
+  const mainMenuEl = document.getElementById("mainMenu");
+  const playLevel1Btn = document.getElementById("playLevel1Btn");
+  const playLevel2Btn = document.getElementById("playLevel2Btn");
+  const instructionsBtn = document.getElementById("instructionsBtn");
+  const instructionsPanel = document.getElementById("instructionsPanel");
+  const menuBtn = document.getElementById("menuBtn");
 
   let width = 0;
   let height = 0;
@@ -38,6 +44,8 @@
   const INTERACTION_RANGE = 68;
   const POINTS_PER_PLANT = 100;
   let currentLevel = 1;
+  let gameMode = "menu";
+  let level2Unlocked = false;
   let levelTimeRemaining = 0; // Countdown in seconds for Level 2+
   let level1Completed = false;
   let level2Completed = false;
@@ -658,7 +666,7 @@
   }
 
   function updateTimer(deltaSeconds) {
-    if (currentLevel === 1 || level2Completed || level2Failed) return;
+    if (gameMode !== "playing" || currentLevel === 1 || level2Completed || level2Failed) return;
     if (levelTimeRemaining > 0) {
       levelTimeRemaining = Math.max(0, levelTimeRemaining - deltaSeconds);
       timerCountEl.textContent = formatTimer(levelTimeRemaining);
@@ -690,6 +698,11 @@
       const allRestored = magicalPlants.every((p) => p.state === "restored");
       if (allRestored && currentLevel === 1 && !level1Completed) {
         level1Completed = true;
+        level2Unlocked = true;
+        if (playLevel2Btn) {
+          playLevel2Btn.disabled = false;
+          playLevel2Btn.textContent = "Play Level 2";
+        }
         spawnSparkles(fairy.x, fairy.y, "#ffe8a3", 32);
       } else if (allRestored && currentLevel === 2 && !level2Completed && !level2Failed) {
         level2Completed = true;
@@ -912,9 +925,33 @@
     });
   }
 
+  function startLevel1() {
+    currentLevel = 1;
+    gameMode = "playing";
+    level1Completed = false;
+    level2Completed = false;
+    level2Failed = false;
+    levelTimeRemaining = 0;
+    puzzleState.hasWater = false;
+    puzzleState.hasLight = false;
+    puzzleState.stonesActivated = 0;
+    movingBlockers.length = 0;
+
+    const titleEl = document.querySelector(".hud-title");
+    if (titleEl) {
+      titleEl.textContent = "Fairy Garden • Level 1: Training";
+    }
+
+    initScenery();
+    if (mainMenuEl) mainMenuEl.hidden = true;
+    updateScoreHud();
+  }
+
   function startLevel2() {
     currentLevel = 2;
+    gameMode = "playing";
     level1Completed = false;
+    if (mainMenuEl) mainMenuEl.hidden = true;
     level2Completed = false;
     level2Failed = false;
     levelTimeRemaining = 90;
@@ -1281,7 +1318,7 @@
   }
 
   function updateFairyMovement() {
-    if (level2Failed) {
+    if (gameMode !== "playing" || level2Failed) {
       fairy.wingPhase += 0.12;
       return;
     }
@@ -1672,6 +1709,29 @@
   window.addEventListener("blur", () => {
     keysPressed.clear();
   });
+
+  if (playLevel1Btn) {
+    playLevel1Btn.addEventListener("click", startLevel1);
+  }
+
+  if (playLevel2Btn) {
+    playLevel2Btn.addEventListener("click", () => {
+      if (level2Unlocked) startLevel2();
+    });
+  }
+
+  if (instructionsBtn && instructionsPanel) {
+    instructionsBtn.addEventListener("click", () => {
+      instructionsPanel.hidden = !instructionsPanel.hidden;
+    });
+  }
+
+  if (menuBtn && mainMenuEl) {
+    menuBtn.addEventListener("click", () => {
+      gameMode = "menu";
+      mainMenuEl.hidden = false;
+    });
+  }
 
   window.addEventListener("resize", resizeCanvas);
 

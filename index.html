@@ -18,8 +18,39 @@
         <span class="stat-pill">Restored: <strong id="restoredCount">0/0</strong></span>
         <span class="stat-pill">Timer: <strong id="timerCount">No Limit</strong></span>
         <span class="stat-pill">Blooms: <strong id="bloomCount">0</strong></span>
+        <button id="menuBtn" class="hud-menu-btn" type="button">Menu</button>
       </div>
     </header>
+
+    <section id="mainMenu" class="menu-overlay" aria-label="Main Menu">
+      <div class="menu-card">
+        <h1 class="menu-title">Fairy Garden</h1>
+        <p class="menu-subtitle">Restore the enchanted flora &amp; awaken the garden's magic</p>
+
+        <div class="menu-levels">
+          <div class="level-info">
+            <strong>Level 1: Training</strong>
+            <span>No time limit &bull; Learn movement, puzzles &amp; restoration</span>
+          </div>
+          <div class="level-info">
+            <strong>Level 2: Enchanted Challenge</strong>
+            <span>90s countdown &bull; Moving blockers &amp; full garden restoration</span>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="playLevel1Btn" class="menu-btn primary" type="button">Play Level 1</button>
+          <button id="playLevel2Btn" class="menu-btn" type="button" disabled>Level 2 (Locked)</button>
+          <button id="instructionsBtn" class="menu-btn secondary" type="button">Instructions</button>
+        </div>
+
+        <div id="instructionsPanel" class="instructions-panel" hidden>
+          <p><strong>Move:</strong> WASD, Arrow keys, or cursor</p>
+          <p><strong>Interact / Restore:</strong> Press <strong>E</strong> near Spring, Magic Stones, Lantern, or damaged plants</p>
+          <p><strong>Bonus:</strong> Collect Magic Crystals, Golden Stars &amp; Fairy Dust; click to plant blooms</p>
+        </div>
+      </div>
+    </section>
 
     <footer class="hud-hint">
       Move: WASD / Arrows &bull; Solve Spring, Stones &amp; Lantern &bull; Press E to Restore Plants
