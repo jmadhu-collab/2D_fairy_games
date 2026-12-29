@@ -1002,9 +1002,17 @@
     });
   }
 
+  function resetFairyPosition() {
+    fairy.x = width * 0.5;
+    fairy.y = height * 0.48;
+    fairy.targetX = fairy.x;
+    fairy.targetY = fairy.y;
+  }
+
   function startLevel1() {
     currentLevel = 1;
     gameMode = "playing";
+    score = 0;
     level1Completed = false;
     level2Completed = false;
     level2Failed = false;
@@ -1013,12 +1021,15 @@
     puzzleState.hasLight = false;
     puzzleState.stonesActivated = 0;
     movingBlockers.length = 0;
+    sparkles.length = 0;
+    floatingRewards.length = 0;
 
     const titleEl = document.querySelector(".hud-title");
     if (titleEl) {
       titleEl.textContent = "Fairy Garden • Level 1: Training";
     }
 
+    resetFairyPosition();
     initScenery();
     if (mainMenuEl) mainMenuEl.hidden = true;
     updateScoreHud();
@@ -1027,14 +1038,18 @@
   function startLevel2() {
     currentLevel = 2;
     gameMode = "playing";
+    if (level2Completed || level2Failed) {
+      score = 0;
+    }
     level1Completed = false;
-    if (mainMenuEl) mainMenuEl.hidden = true;
     level2Completed = false;
     level2Failed = false;
     levelTimeRemaining = 90;
     puzzleState.hasWater = false;
     puzzleState.hasLight = false;
     puzzleState.stonesActivated = 0;
+    sparkles.length = 0;
+    floatingRewards.length = 0;
 
     for (const p of magicalPlants) {
       p.state = "damaged";
@@ -1048,8 +1063,10 @@
       titleEl.textContent = "Fairy Garden • Level 2: Enchanted Challenge";
     }
 
+    resetFairyPosition();
     initLevel2Blockers();
     initCollectibles();
+    if (mainMenuEl) mainMenuEl.hidden = true;
     updateScoreHud();
     successBanner = { text: "Level 2: Enchanted Garden Challenge! Beat the 90s Timer!", timer: 150 };
   }
@@ -1750,6 +1767,8 @@
       keysPressed.add(key);
     } else if (key === "enter" && level1Completed && currentLevel === 1) {
       startLevel2();
+    } else if (key === "r" && currentLevel === 1 && level1Completed) {
+      startLevel1();
     } else if (key === "r" && currentLevel === 2 && (level2Completed || level2Failed)) {
       startLevel2();
     } else if (key === "e" && !event.repeat && !level2Failed) {
